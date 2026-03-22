@@ -283,6 +283,19 @@ bool cXMLTVEvent::evaluateFlags(uint64_t Flags, bool isMovie, bool isSeries)
 
 void cXMLTVEvent::FillEventFromXTEvent(cEvent *Event, uint64_t Flags)
 {  /// modifies existing VDR Event
+   [[maybe_unused]] const char *creditTypes[10] =
+   {  // dummy array for gettext translations
+      trNOOP("director"),
+      trNOOP("actor"),
+      trNOOP("writer"),
+      trNOOP("adapter"),
+      trNOOP("producer"),
+      trNOOP("composer"),
+      trNOOP("editor"),
+      trNOOP("presenter"),
+      trNOOP("commentator"),
+      trNOOP("guest")
+   };
    if (Event)
    {
       cString xmlAuxOthers;
