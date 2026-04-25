@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: vdr\n"
 "Report-Msgid-Bugs-To: <see README>\n"
-"POT-Creation-Date: 2024-10-27 17:48+0100\n"
+"POT-Creation-Date: 2026-04-23 14:24+0200\n"
 "PO-Revision-Date: 2024-07-13 13:59+0200\n"
 "Last-Translator: Christoph Haubrich <christoph1.haubrich@arcor.de>\n"
 "Language-Team: <vdr@linuxtv.org>\n"
@@ -65,13 +65,19 @@ msgid "overall episode"
 msgstr "Folge insgesamt"
 
 msgid "parental rating"
-msgstr "Freigabe ab"
+msgstr "Altersfreigabe"
 
 msgid "star rating"
 msgstr "Sterne-Wertung"
 
 msgid "review"
 msgstr "Kritik"
+
+msgid "duplicate title"
+msgstr "doppelter Titel"
+
+msgid "duplicate title and parental rating"
+msgstr "doppelter Titel und Altersfreigabe"
 
 msgid "import is currently active"
 msgstr "Import läuft momentan"
@@ -85,8 +91,8 @@ msgstr "Reihenfolge der EPG-Elemente"
 msgid "automatic wakeup"
 msgstr "automatisch Aufwachen"
 
-msgid "fix duplicate Title in Shorttext"
-msgstr "doppelten Titel in Shorttext korr."
+msgid "fix Shorttext"
+msgstr "korrigiere Shorttext"
 
 msgid "last Episodes Update"
 msgstr "letztes Serien-Update"
@@ -147,6 +153,9 @@ msgstr "Wertung"
 
 msgid "update on"
 msgstr "Ausführung am"
+
+msgid "number of executions per day"
+msgstr "Ausführungen pro Tag"
 
 msgid "update at"
 msgstr "Ausführung um"

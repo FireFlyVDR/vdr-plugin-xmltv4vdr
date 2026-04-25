@@ -77,7 +77,7 @@ private:
    cEPGChannels *epgChannels;
    cHouseKeeping *houseKeeping;
    bool wakeup;
-   bool fixDuplTitleInShortttext;
+   int fixShorttext;
    FILE *fhLogfile;
 
 public:
@@ -152,8 +152,10 @@ public:
    void SetWakeUp(bool Value)              { wakeup = Value; }
    bool WakeUp()                           { return wakeup; }
 
-   void SetFixDuplTitleInShortttext(bool Value) { fixDuplTitleInShortttext = Value; }
-   bool FixDuplTitleInShortttext()              { return fixDuplTitleInShortttext; }
+   void SetFixShorttext(int Value)        { fixShorttext = Value; }
+   int FixShorttext(void)                 { return fixShorttext; }
+   bool FixDuplTitleInShorttext()         { return fixShorttext & 1; }
+   bool FixParentalRatingInShorttext()    { return fixShorttext & 2; }
 };
 
 extern cXMLTVConfig XMLTVConfig;

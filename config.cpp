@@ -116,7 +116,7 @@ cXMLTVConfig::cXMLTVConfig(void)
    DB_initialized = false;
    episodesServerPort = 2006;
    wakeup  = false;
-   fixDuplTitleInShortttext = false;
+   fixShorttext = 0;
    fhLogfile = NULL;
    houseKeeping = NULL;
 
@@ -187,7 +187,11 @@ bool cXMLTVConfig::Parse(const char *Name, const char *Extension, const char *Va
          wakeup = atoi(Value) == 1;
       }
       else if (!strcasecmp(Name,"fixDuplTitleInShortttext")) {
-         fixDuplTitleInShortttext = atoi(Value) == 1;
+         // takeover duplicate title setting from earlier versions
+         fixShorttext = atoi(Value);
+      }
+      else if (!strcasecmp(Name,"fixShorttext")) {
+         fixShorttext = atoi(Value);
       }
       else if (!strcasecmp(Name,"order")) {
          XMLTVConfig.SetDescrSequence(Value);
@@ -262,7 +266,8 @@ void cXMLTVConfig::StoreSourceParameter(cEPGSource *Source)
 bool cXMLTVConfig::Save(void)
 {
    Store("wakeup", wakeup ? "1" : "0", "options");
-   Store("fixDuplTitleInShortttext", fixDuplTitleInShortttext ? "1" : "0", "options");
+   Store("fixDuplTitleInShortttext", NULL, "options");
+   Store("fixShorttext", itoa(fixShorttext), "options");
    Store("order", GetDescrSequenceString(), "options");
    Store("episodeServerUUID", EpisodesServerUUID(), "options");
 

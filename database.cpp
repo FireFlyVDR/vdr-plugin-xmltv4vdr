@@ -1466,13 +1466,21 @@ bool cXMLTVDB::UpdateEvent(cEvent *Event, uint64_t Flags) //, const char *Channe
 
    if (Event)
    {
-      // EPGFIX: remove repeated Title at beginning of ShortText
-      // ATTENTION: Does NOT work for e.g. KiKa
-      if (XMLTVConfig.FixDuplTitleInShortttext() && Event->Title() && Event->ShortText() && (strstr(Event->ShortText(), Event->Title()) == Event->ShortText())) {
+      if (XMLTVConfig.FixDuplTitleInShorttext() && Event->Title() && Event->ShortText() && (strstr(Event->ShortText(), Event->Title()) == Event->ShortText()))
+      {  // EPGFIX: remove repeated Title at beginning of ShortText
+         // ATTENTION: Does NOT work for e.g. KiKa
          size_t titleLen = strlen(Event->Title()) + 1;
          while (isspace(*(Event->ShortText() + titleLen)) && strlen(Event->ShortText()) > titleLen) titleLen++;
          if (strlen(Event->ShortText()) > titleLen)
             strshift((char *)Event->ShortText(), titleLen);
+      }
+      char *parentalString = NULL;
+      if (XMLTVConfig.FixParentalRatingInShorttext() && !isempty(Event->ShortText()) && ((parentalString = (char *)strstr(Event->ShortText(), " Altersfreigabe: ")) != NULL))
+      {  // EPGFIX: cut off parental rating in ShortText and move provided rating into event field
+         int rating = atoi(parentalString + strlen(" Altersfreigabe: ab"));
+         *parentalString = 0x00;   // cut string
+         if (rating > 0)
+            Event->SetParentalRating(rating);
       }
 
       // search by eventID in DB

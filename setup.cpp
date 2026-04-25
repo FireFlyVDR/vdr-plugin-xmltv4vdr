@@ -10,7 +10,8 @@
 #include "debug.h"
 
 #define CHNUMWIDTH (numdigits(cChannels::MaxNumber())+1)
-#define NEWTITLE(x) new cOsdItem(cString::sprintf("---- %s ----", x), osUnknown, false)
+#define NEWPARAGRAPH(x) new cOsdItem(*cString::sprintf("---- %s ----", x), osUnknown, false)
+#define NUM_ELEMENTS(A) (sizeof(A) / sizeof(A[0]))
 
 // ----------------- menu setup field sequence
 class cMenuSetupDescriptionFieldSequence : public cMenuSetupPage
@@ -153,8 +154,13 @@ public:
 cMenuSetupXmltv4vdr::cMenuSetupXmltv4vdr()
 {
    sourcesBegin = sourcesEnd = mappingBegin = mappingEnd = 0;
-   wakeup = XMLTVConfig.WakeUp();
-   tmpFixDuplTitleInShortttext = XMLTVConfig.FixDuplTitleInShortttext();
+   tmpWakeup = XMLTVConfig.WakeUp();
+   FixShorttextItems[0] = trVDR("none");
+   FixShorttextItems[1] = tr("duplicate title");
+   FixShorttextItems[2] = tr("parental rating");
+   FixShorttextItems[3] = tr("duplicate title and parental rating");
+   tmpFixShorttext = XMLTVConfig.FixShorttext();
+
    SetCurrent(Get(0));
    Set();
 }
@@ -175,8 +181,8 @@ void cMenuSetupXmltv4vdr::Set(void)
    else {
       Add(new cOsdItem(tr("order of EPG elements"), osUnknown), true);
       orderEntry = Current();
-      Add(new cMenuEditBoolItem(tr("automatic wakeup"), &wakeup), true);
-      Add(new cMenuEditBoolItem(tr("fix duplicate Title in Shorttext"), &tmpFixDuplTitleInShortttext), true);
+      Add(new cMenuEditBoolItem(tr("automatic wakeup"), &tmpWakeup), true);
+      Add(new cMenuEditStraItem(tr("fix Shorttext"), &tmpFixShorttext, NUM_ELEMENTS(FixShorttextItems), FixShorttextItems));
 
       // ------------ episodes update
       if (XMLTVConfig.UseEpisodes()) {
@@ -184,7 +190,7 @@ void cMenuSetupXmltv4vdr::Set(void)
       }
 
       // ------------ EPG sources
-      Add(NEWTITLE(tr("EPG sources (last successful run)")), true);
+      Add(NEWPARAGRAPH(tr("EPG sources (last successful run)")), true);
 
       if (!XMLTVConfig.EPGSources()->Count())
       {
@@ -206,7 +212,7 @@ void cMenuSetupXmltv4vdr::Set(void)
          sourcesEnd = Current();
       }
       // ------------ channel mapping Main Menu
-      Add(NEWTITLE(tr("EPG source channels")), true);
+      Add(NEWPARAGRAPH(tr("EPG source channels")), true);
       generateChannelList();
 
       mappingBegin = Current() + 1;
@@ -269,15 +275,14 @@ eOSState cMenuSetupXmltv4vdr::ProcessKey(eKeys Key)
             state = osBack;
          }
          else {
-         switch (Key)
-         {
-            case kRed:
+            switch (Key)
+            {
+               case kRed:   // start import
                   XMLTVConfig.EPGSources()->StartImport();
                   Set();
                   state = osContinue;
                   break;
-            case kOk:
-            case kBlue:   // OK or Edit key
+               case kBlue:   // Edit
                   if (Current() == orderEntry)
                      return AddSubMenu(new cMenuSetupDescriptionFieldSequence());
 
@@ -288,10 +293,9 @@ eOSState cMenuSetupXmltv4vdr::ProcessKey(eKeys Key)
                      cString epgchannel = channelStringList.At(Current() - mappingBegin);
                      return AddSubMenu(new cMenuSetupMapping(channelStringList.At(Current() - mappingBegin)));
                   }
-                  Store();
                   state = osContinue;
                   break;
-            case kYellow:  // show Log
+               case kYellow:  // show Log
                   if ((Current() >= sourcesBegin) && (Current() <= sourcesEnd))
                   {
                      cEPGSource *src = XMLTVConfig.EPGSources()->Get(Current() - sourcesBegin);
@@ -300,9 +304,16 @@ eOSState cMenuSetupXmltv4vdr::ProcessKey(eKeys Key)
                   }
                   state = osContinue;
                   break;
-            default:
-               break;
-         }
+               case kOk:
+                  Store();
+                  state = osBack;
+                  break;
+               case kBack:
+                  state = osBack;
+                  break;
+               default:
+                  break;
+            }
          }
       }
    }
@@ -319,7 +330,7 @@ eOSState cMenuSetupXmltv4vdr::ProcessKey(eKeys Key)
 }
 
 void cMenuSetupXmltv4vdr::Store(void)
-{  // store all general settings in setup.conf
+{
    cString srcorder("");
    if (XMLTVConfig.EPGSources()->Count())
    {
@@ -335,13 +346,14 @@ void cMenuSetupXmltv4vdr::Store(void)
                srcorder.Append(",");
          }
       }
-      SetupStore("source.order", *srcorder);
    }
 
-   SetupStore("options.wakeup", wakeup);
-   SetupStore("options.fixDuplTitleInShortttext", tmpFixDuplTitleInShortttext);
-   XMLTVConfig.SetWakeUp((bool) wakeup);
-   XMLTVConfig.SetFixDuplTitleInShortttext((bool) tmpFixDuplTitleInShortttext);
+   SetupStore("source.order");
+   SetupStore("options.wakeup");
+   SetupStore("options.fixDuplTitleInShortttext");
+   XMLTVConfig.SetWakeUp((bool) tmpWakeup);
+   XMLTVConfig.SetFixShorttext(tmpFixShorttext);
+   XMLTVConfig.Save();
 }
 
 // --------------------------------------------------------------------------------------------------------
@@ -654,7 +666,7 @@ void cMenuSetupMapping::Set(void)
    hasMappedChannels = false;
    Add(new cMenuEditStraItem(tr("EPG source"), &sourceIndex, sourcesList.Size(), &sourcesList.At(0)));
 
-   Add(NEWTITLE(tr("EPG source channel mappings")), true);
+   Add(NEWPARAGRAPH(tr("EPG source channel mappings")), true);
    lineMap = Current();
    for (int i = 0; i < tmpEpgChannel->ChannelIDList().Size(); i++)
    {
@@ -676,7 +688,7 @@ void cMenuSetupMapping::Set(void)
       Add(new cOsdItem(trVDR("none")), true);
    }
 
-   Add(NEWTITLE(tr("EPG source channel options")), true);
+   Add(NEWPARAGRAPH(tr("EPG source channel options")), true);
    lineOpts = Current();
    Add(new cMenuEditMultiBitItem(tr("ext. EPG events"), &flags, USE_APPEND_EXT_EVENTS, SHIFT_APPEND_EXT_EVENTS, 3, optionsExtEvents), true);
    if ((flags & USE_APPEND_EXT_EVENTS) >> SHIFT_APPEND_EXT_EVENTS < ONLY_EXT_EVENTS) {

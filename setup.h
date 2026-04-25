@@ -13,8 +13,6 @@
 // ----------------- main setup menu
 class cMenuSetupXmltv4vdr : public cMenuSetupPage
 {
-protected:
-   virtual void Store(void);
 private:
    cStringList channelStringList;
    int mappingBegin, mappingEnd;
@@ -24,9 +22,11 @@ private:
    eOSState edit(void);
    void generateChannelList();
    void SetHelpKeys(void);
-   int wakeup;
-   int tmpFixDuplTitleInShortttext;
-   int imgdelafter;
+   int tmpWakeup;
+   const char *FixShorttextItems[4];
+   int tmpFixShorttext;
+protected:
+   virtual void Store(void) override;
 public:
    cMenuSetupXmltv4vdr();
    ~cMenuSetupXmltv4vdr();

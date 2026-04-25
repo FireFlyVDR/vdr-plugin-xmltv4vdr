@@ -480,7 +480,7 @@ void cXMLTVEvent::FillEventFromXTEvent(cEvent *Event, uint64_t Flags)
                                           desc.Append(*cString::sprintf("%s%s: ", nonEmpty ? "\n" : "", tr("parental rating")));
                                           nonEmpty = true;
                                        }
-                                       int xtAge = 19;
+                                       int age = Event->ParentalRating();
                                        for (int i = 0; i < parentalRating.Size(); i++) {
                                           cString before, middle, after;
                                           int parts = strsplit(parentalRating.At(i), '~', before, middle, after);
@@ -489,12 +489,11 @@ void cXMLTVEvent::FillEventFromXTEvent(cEvent *Event, uint64_t Flags)
                                                 desc.Append(*cString::sprintf("%s%s: %s", i > 0 ? ", " : "", *before, *after));
 
                                              int pr = atoi(*after);
-                                             if (pr > 0 && pr < xtAge) xtAge = pr;
+                                             if (pr > 0 && (age == 0 || pr < age)) age = pr;
                                           }
                                        }
-                                       int dvbAge = Event->ParentalRating();
-                                       if (xtAge < 19 && ((dvbAge > 0 && dvbAge > xtAge) || dvbAge == 0))
-                                          Event->SetParentalRating(xtAge);
+                                       if (age > 0)
+                                          Event->SetParentalRating(age);
                                     }
                                  }
                                  break;
