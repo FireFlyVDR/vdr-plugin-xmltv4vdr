@@ -293,17 +293,18 @@ bool cEPGSource::Execute(void)
    size_t outBufferSize = 0;
    size_t errBufferSize = 0;
    bool success = true;
+   time_t execStart = time(NULL);
 #define MAX_TRIES 3
 
    cString cmd = cString::sprintf("%s %i '%s' %i ", *sourceName, daysInAdvance, isempty(*pin) ? "" : *pin, usePics);
 
    cString epgChannels = XMLTVConfig.EPGChannels()->GetActiveEPGChannels(sourceName);
-   tsyslog("Execute: %s", *epgChannels);
    if (isempty(*epgChannels))
    {
       esyslogs(this,"no channels, please configure source");
       return false;
    }
+   tsyslog("Execute: %s", *epgChannels);
 
    cmd.Append(*epgChannels);
    if (!usePipe) cmd.Append(" >&2"); // redirect stdout for file plugins to stderr
@@ -369,6 +370,10 @@ bool cEPGSource::Execute(void)
          success = ParseAndImportXMLTV(outBuffer, outBufferSize, *sourceName);
          XMLTVConfig.StoreSourceParameter(this);  // save lastEventStartTime
          XMLTVConfig.Save();
+         int s = time(NULL) - execStart;
+         int m = s / 60;
+         s %= 60;
+         isyslogs(this, "Import from %s finished after %dm %ds", *sourceName, m, s);
       }
    }
 
