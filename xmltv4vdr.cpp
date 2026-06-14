@@ -334,14 +334,14 @@ const char **cPluginXmltv4vdr::SVDRPHelpPages(void)
    static const char *HelpPages[]=
    {
       "UPDT [source]\n"
-      "    Fetch EPG data from all external sources [or only from given source]\n",
+      "    Update Episodes DB and fetch EPG data from all external sources [or only from given source]\n",
       "UPDE\n"
       "    Update Episodes DB from configured source\n",
       "HOUS\n"
       "    Start housekeeping manually\n",
       "CHEK [FIX]\n"
       "    Start consistency check, optionally with \"FIX\" to delete unused pictures and links\n",
-      "CHEK RESULT\n"
+      "RESU\n"
       "    Print result of previous CHEK run\n",
       NULL
    };
@@ -430,30 +430,29 @@ cString cPluginXmltv4vdr::SVDRPCommand(const char *Command, const char *Option, 
    {  // check consistency of DB and pictures
       if (!XMLTVConfig.HouseKeeping()) {
          ReplyCode = 550;
-         output = "Error querying housekeeping";
+         output = "Error: No housekeeping thread found";
       }
       else
       {
-         if (!strcasecmp(Option, "RESULT"))
+         if (XMLTVConfig.HouseKeeping()->StartHousekeeping((!isempty(Option) && !strcasecmp(Option, "FIX")) ? HKT_CHECKANDFIXCONSISTENCY : HKT_CHECKCONSISTENCY))
          {
             ReplyCode = 250;
-            output = XMLTVConfig.HouseKeeping()->LastCheckResult();
+            output = "consistency check started - issue 'RESU' later to show the result";
          }
          else
          {
-            if (XMLTVConfig.HouseKeeping()->StartHousekeeping((!isempty(Option) && !strcasecmp(Option, "FIX")) ? HKT_CHECKANDFIXCONSISTENCY : HKT_CHECKCONSISTENCY))
-            {
-               ReplyCode = 250;
-               output = "consistency check started";
-            }
-            else
-            {
-               ReplyCode = 550;
-               output = "import or housekeeping is currently busy";
-            }
+            ReplyCode = 550;
+            output = "import or housekeeping is currently busy";
          }
       }
    }
+
+   if (!strcasecmp(Command,"RESU"))
+   {  // print result of last check run
+      ReplyCode = 250;
+      output = XMLTVConfig.HouseKeeping()->LastCheckResult();
+   }
+
    return output;
 }
 
