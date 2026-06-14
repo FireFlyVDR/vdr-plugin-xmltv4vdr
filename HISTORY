@@ -57,3 +57,11 @@ NOTE: This version introduces a new database scheme and therefore an
 - add runtime to import message
 - improve robustness of database actions
 - refactoring fetching episode lists via internet - configuring a valid email address is now required
+
+2026-06-14: Version 0.4.11
+- fix credits translation
+- extend shorttext fixes to optionally also move parental rating into the standard DVB event field
+- added import runtime of epg source to its log
+- remove pot file
+- separate SVRP CHEK RESULT from CHEK to new SVRP command RESU for displaying the result of last check
+
