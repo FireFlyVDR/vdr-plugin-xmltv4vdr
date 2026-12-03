@@ -37,14 +37,14 @@ public:
 
 
 // -------------------------------------------------------------
-cEPGSource::cEPGSource(const char *SourceName)
+cEPGSource::cEPGSource(const char *SourceName, eSrcType SrcType)
 {
    sourceName = SourceName;
    pin = NULL;
    log = cString("");
    lastEventStartTime = -1;
    lastSuccessfulRun = 0;
-   usePipe = false;
+   srcType = SrcType;
    needPin = false;
    running = false;
    hasPics = usePics = false;
@@ -179,14 +179,13 @@ bool cEPGSource::ReadConfig(void)
          if (lineNo == -1)
          {
             // file;00:00;0;1
-            char inputtype[6] = "pipe";
+            char inputtype[7] = "static";
             int hr = 0, min = 0, pin = 0, pics = 0;
-            if ((sscanf(line, "%4s;%2d:%2d;%1d;%1d", &inputtype[0], &hr, &min, &pin, &pics)) > 1) {
-               usePipe = strcmp("pipe", inputtype) == 0;
+            if (sscanf(strreplace(line, ';', ' '), "%6s %2d:%2d %1d %1d", &inputtype[0], &hr, &min, &pin, &pics) > 1) {
                needPin = pin == 1;
                hasPics = pics == 1;
                dsyslogs(this, "input method: %s, daily updates at %02d:%02d, %spin required, %spictures provided", 
-                        usePipe ? "pipe" : "file", hr, min, needPin ? "" : "no ", hasPics ? "" : "no " );
+                        inputtype, hr, min, needPin ? "" : "no ", hasPics ? "" : "no " );
 
                min += 10;
                if (min >= 60)
@@ -296,8 +295,7 @@ bool cEPGSource::Execute(void)
    time_t execStart = time(NULL);
 #define MAX_TRIES 3
 
-   cString cmd = cString::sprintf("%s %i '%s' %i ", *sourceName, daysInAdvance, isempty(*pin) ? "" : *pin, usePics);
-
+   cString cmd;
    cString epgChannels = XMLTVConfig.EPGChannels()->GetActiveEPGChannels(sourceName);
    if (isempty(*epgChannels))
    {
@@ -306,42 +304,48 @@ bool cEPGSource::Execute(void)
    }
    tsyslog("Execute: %s", *epgChannels);
 
-   cmd.Append(*epgChannels);
-   if (!usePipe) cmd.Append(" >&2"); // redirect stdout for file plugins to stderr
+   if (srcType == SRCTYPE_FILE || srcType == SRCTYPE_PIPE) {
+      cmd = cString::sprintf("%s %i '%s' %i ", *sourceName, daysInAdvance, isempty(*pin) ? "" : *pin, usePics);
+      cmd.Append(*epgChannels);
+      if (srcType == SRCTYPE_FILE) cmd.Append(" >&2"); // redirect stdout for file plugins to stderr
 
-   isyslogs(this,"%s", *cString::sprintf("%s %i '%s' %i %s", *sourceName, daysInAdvance, isempty(*pin) ? "" : "X@@@", usePics, *epgChannels));
+      isyslogs(this,"%s", *cString::sprintf("%s %i '%s' %i %s", *sourceName, daysInAdvance, isempty(*pin) ? "" : "X@@@", usePics, *epgChannels));
+   }
 
    int tries = 0;
    do
    {
       tries++;
-      cExtPipe extPipe(sourceName);
-      if (!((success = extPipe.Open(cmd))))
+      if (srcType == SRCTYPE_FILE || srcType == SRCTYPE_PIPE)
       {
-         esyslogs(this,"failed to open pipe");
-      }
-      else
-      {
-         running = true;
-         success = extPipe.GetResult(&outBuffer, outBufferSize, &errBuffer, errBufferSize);
-         if (errBuffer && XMLTVConfig.LogFile())
-         {  // output all stderr lines to debug log
-            char *saveptr;
-            char *line = strtok_r(errBuffer, "\n", &saveptr);
-            while (line) {
-               tsyslogs(this, "%s", line);
-               line = strtok_r(NULL, "\n", &saveptr);
-            }
+         cExtPipe extPipe(sourceName);
+         if (!((success = extPipe.Open(cmd))))
+         {
+            esyslogs(this,"failed to open pipe");
          }
-         free(errBuffer);
-         errBuffer = NULL;
-         errBufferSize = 0;
-         success &= extPipe.Close();
+         else
+         {
+            running = true;
+            success = extPipe.GetResult(&outBuffer, outBufferSize, &errBuffer, errBufferSize);
+            if (errBuffer && XMLTVConfig.LogFile())
+            {  // output all stderr lines to debug log
+               char *saveptr;
+               char *line = strtok_r(errBuffer, "\n", &saveptr);
+               while (line) {
+                  tsyslogs(this, "%s", line);
+                  line = strtok_r(NULL, "\n", &saveptr);
+               }
+            }
+            free(errBuffer);
+            errBuffer = NULL;
+            errBufferSize = 0;
+            success &= extPipe.Close();
+         }
       }
 
       if (success)
       {
-         if (!usePipe) // use file
+         if (srcType == SRCTYPE_FILE || srcType == SRCTYPE_STATIC)
             success = ReadXMLTVfile(&outBuffer, outBufferSize);  // read xmltv file into memory buffer
       }
       else 
@@ -1047,14 +1051,18 @@ void cEPGSources::ReadAllConfigs(void)
          }
          else
          {
-            char magic[5];
-            if (read(fd, magic, 4) != 4)
+            char magic[7];
+            if (read(fd, magic, 6) != 6)
                esyslog("Error reading config file '%s'", *fileName);
             else
             {
-               magic[4] = 0;
-               if (!strcmp(magic, "file") || !strcmp(magic, "pipe"))
-                  Add(new cEPGSource(entry->d_name));
+               magic[6] = 0;
+               if (!strncmp(magic, "file", strlen("file")))
+                  Add(new cEPGSource(entry->d_name, SRCTYPE_FILE));
+               else if (!strncmp(magic, "pipe", strlen("pipe")))
+                  Add(new cEPGSource(entry->d_name, SRCTYPE_PIPE));
+               else if (!strncmp(magic, "static", strlen("static")))
+                  Add(new cEPGSource(entry->d_name, SRCTYPE_STATIC));
             }
             close(fd);
          }

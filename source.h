@@ -16,6 +16,13 @@
 #define EVENT_LINGERTIME  (time(NULL) - Setup.EPGLinger * 60)
 #define MAX_EXEC_TIMES 12
 
+enum eSrcType
+{
+   SRCTYPE_FILE = 1,
+   SRCTYPE_PIPE = 2,
+   SRCTYPE_STATIC = 3
+};
+
 // --------------------------------------------------------------------------------------------------------
 class cEPGSource : public cListObject
 {
@@ -24,7 +31,7 @@ private:
    cString confdir;
    cString pin;
    bool ready2parse;
-   bool usePipe;
+   eSrcType srcType;
    bool needPin;
    bool running;
    bool enabled;
@@ -46,7 +53,7 @@ private:
    bool ParseAndImportXMLTV(char *buffer, int bufsize, const char *SourceName);
    bool FillXTEventFromXmlNode(cXMLTVEvent *xtEvent, xmlNodePtr node);
 public:
-   cEPGSource(const char *Name);
+   cEPGSource(const char *Name, eSrcType SrcType);
    cEPGSource();
    ~cEPGSource() {};
    const char *SourceName()    { return *sourceName; };
